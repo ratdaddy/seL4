@@ -5,7 +5,7 @@
  */
 #include <config.h>
 
-#ifdef CONFIG_ALLOW_SMC_CALLS
+#if defined(CONFIG_ALLOW_SMC_CALLS) || defined(CONFIG_ALLOW_HVC_CALLS)
 #include <arch/object/smc.h>
 
 /** Wrapped in a struct for verification, so the array does not decay to a pointer. */
@@ -16,6 +16,7 @@ typedef struct smc_args_t_ {
 /** We need the function result to be returned on the stack for verification.
   * In reality, this function is inlined and the compiler should optimise all
   * of this argument shuffling away. */
+#ifdef CONFIG_ALLOW_SMC_CALLS
 static inline smc_args_t doSMC(smc_args_t smc_args)
 {
     register seL4_Word r0 asm("x0") = smc_args.arg[0];
@@ -42,10 +43,48 @@ static inline smc_args_t doSMC(smc_args_t smc_args)
     smc_args.arg[7] = r7;
     return smc_args;
 }
+#endif /* CONFIG_ALLOW_SMC_CALLS */
+
+/* HVC traps to EL2, above the kernel's own EL1, rather than SMC's EL3 --
+ * only meaningful for a non-hyp kernel build (see config.cmake's DEPENDS,
+ * which keeps this and doSMC mutually exclusive). Otherwise identical to
+ * doSMC. */
+#ifdef CONFIG_ALLOW_HVC_CALLS
+static inline smc_args_t doHVC(smc_args_t smc_args)
+{
+    register seL4_Word r0 asm("x0") = smc_args.arg[0];
+    register seL4_Word r1 asm("x1") = smc_args.arg[1];
+    register seL4_Word r2 asm("x2") = smc_args.arg[2];
+    register seL4_Word r3 asm("x3") = smc_args.arg[3];
+    register seL4_Word r4 asm("x4") = smc_args.arg[4];
+    register seL4_Word r5 asm("x5") = smc_args.arg[5];
+    register seL4_Word r6 asm("x6") = smc_args.arg[6];
+    register seL4_Word r7 asm("x7") = smc_args.arg[7];
+
+    asm volatile("hvc #0\n"
+                 : "+r"(r0), "+r"(r1), "+r"(r2), "+r"(r3),
+                 "+r"(r4), "+r"(r5), "+r"(r6), "+r"(r7)
+                 :: "x8", "x9", "x10", "x11", "x12", "x13", "x14", "x15", "x16", "x17", "memory");
+
+    smc_args.arg[0] = r0;
+    smc_args.arg[1] = r1;
+    smc_args.arg[2] = r2;
+    smc_args.arg[3] = r3;
+    smc_args.arg[4] = r4;
+    smc_args.arg[5] = r5;
+    smc_args.arg[6] = r6;
+    smc_args.arg[7] = r7;
+    return smc_args;
+}
+#endif /* CONFIG_ALLOW_HVC_CALLS */
 
 static exception_t invokeSMCCall(smc_args_t smc_args, bool_t call)
 {
+#ifdef CONFIG_ALLOW_HVC_CALLS
+    smc_args = doHVC(smc_args);
+#else
     smc_args = doSMC(smc_args);
+#endif
 
     if (call) {
         tcb_t *thread = NODE_STATE(ksCurThread);
@@ -66,7 +105,11 @@ static exception_t invokeSMCCall(smc_args_t smc_args, bool_t call)
 
 exception_t decodeARMSMCInvocation(word_t label, word_t length, cap_t cap, bool_t call, word_t *buffer)
 {
+#ifdef CONFIG_ALLOW_HVC_CALLS
+    if (label != ARMHVCCall) {
+#else
     if (label != ARMSMCCall) {
+#endif
         userError("ARMSMCInvocation: Illegal operation.");
         current_syscall_error.type = seL4_IllegalOperation;
         return EXCEPTION_SYSCALL_ERROR;

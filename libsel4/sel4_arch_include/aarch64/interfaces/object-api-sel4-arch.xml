@@ -240,5 +240,22 @@
             <param dir="out" name="smc_response" type="seL4_ARM_SMCContext"
                 description="The structure to capture the responses."/>
         </method>
+        <method id="ARMHVCCall" name="HVCCall" manual_name="HVC Call" manual_label="hvc_call">
+            <brief>
+                Tell the kernel to make the real HVC call.
+            </brief>
+            <description>
+                Takes x0-x7 as arguments to an HVC call which are defined as a seL4_ARM_SMCContext
+                struct. The kernel makes the HVC call and then returns the results as a
+                new seL4_ARM_SMCContext. Only valid when the kernel was built with
+                CONFIG_ALLOW_HVC_CALLS (a non-hyp kernel build); this is the same
+                capability as ARMSMCCall, not a separate one, and the two are mutually
+                exclusive at kernel build time.
+            </description>
+            <param dir="in" name="smc_args" type="seL4_ARM_SMCContext"
+                description="The structure that has the provided arguments."/>
+            <param dir="out" name="smc_response" type="seL4_ARM_SMCContext"
+                description="The structure to capture the responses."/>
+        </method>
     </interface>
 </api>

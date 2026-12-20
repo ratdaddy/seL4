@@ -16,7 +16,7 @@
 #include <arch/object/smmu.h>
 #endif
 
-#ifdef CONFIG_ALLOW_SMC_CALLS
+#if defined(CONFIG_ALLOW_SMC_CALLS) || defined(CONFIG_ALLOW_HVC_CALLS)
 #include <arch/object/smc.h>
 #endif
 

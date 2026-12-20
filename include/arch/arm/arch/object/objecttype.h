@@ -74,7 +74,7 @@ static inline CONST bool_t Arch_isMDBParentOf(cap_t cap_a, cap_t cap_b, bool_t f
         break;
 #endif
 
-#ifdef CONFIG_ALLOW_SMC_CALLS
+#if defined(CONFIG_ALLOW_SMC_CALLS) || defined(CONFIG_ALLOW_HVC_CALLS)
     case cap_smc_cap: {
         word_t badge;
 

@@ -137,7 +137,7 @@ block cb_cap {
 
 #endif
 
-#ifdef CONFIG_ALLOW_SMC_CALLS
+#if defined(CONFIG_ALLOW_SMC_CALLS) || defined(CONFIG_ALLOW_HVC_CALLS)
 block smc_cap {
     field capSMCBadge 64
 
@@ -180,7 +180,7 @@ tagged_union cap capType {
     tag cb_control_cap              21
     tag cb_cap                      23
 #endif
-#ifdef CONFIG_ALLOW_SMC_CALLS
+#if defined(CONFIG_ALLOW_SMC_CALLS) || defined(CONFIG_ALLOW_HVC_CALLS)
     tag smc_cap                     25
 #endif
 #ifndef CONFIG_ENABLE_SMP_SUPPORT

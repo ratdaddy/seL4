@@ -205,9 +205,23 @@ config_option(
     WARNING: Allowing SMC calls causes a couple of issues. Since seL4 cannot \
     pre-empt the secure monitor, the WCET is no longer guaranteed. Also, since the \
     secure monitor is a higher privilege level and can make any change in the \
-    system, the proofs can no longer be guaranteed."
+    system, the proofs can no longer be guaranteed. \
+    SMC traps to EL3, above the kernel's own EL2; only meaningful for an \
+    EL2-resident (hypervisor) kernel build."
   DEFAULT OFF
-  DEPENDS "KernelSel4ArchAarch64")
+  DEPENDS "KernelSel4ArchAarch64;KernelArmHypervisorSupport")
+
+config_option(
+  KernelAllowHVCCalls
+  ALLOW_HVC_CALLS
+  "Allow components to make HVC calls. Same category of risk as \
+    KernelAllowSMCCalls (loss of WCET and proof guarantees), but via HVC, \
+    which traps to EL2, rather than SMC, which traps to EL3. Only meaningful \
+    for a non-hyp (EL1-resident) kernel build -- HVC executed from the \
+    kernel's own EL2 would itself be undefined, since there is nothing above \
+    EL2 for HVC to trap to."
+  DEFAULT OFF
+  DEPENDS "KernelSel4ArchAarch64;NOT KernelArmHypervisorSupport")
 
 config_choice(
   KernelArmTLSReg
